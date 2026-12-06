@@ -82,7 +82,8 @@ h1,h2,h3{margin:0;font-weight:600;line-height:1.1}
 .hint3d{text-align:center;color:var(--mute);font-size:15px;margin:0 0 4px;font-style:italic}
 .lookbar{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:12px 0 4px}
 /* bibliothèque en plein écran : les boutons sont posés sur la pièce */
-body.inroom{overflow:hidden;height:100%;overscroll-behavior:none}
+body.inroom{overflow:hidden;height:100%;overscroll-behavior:none;touch-action:manipulation}
+.rtop .chips,.rbot .lookbar,.arow,.rbot .pal{touch-action:pan-x}.atabs,.rhead{touch-action:none}
 body.inroom #v-biblio{padding:0;animation:none}
 body.inroom #room{position:fixed;inset:0;margin:0;border:0;height:auto!important;z-index:5}
 .rtop,.rbot{position:fixed;left:0;right:0;z-index:6;pointer-events:none}
@@ -451,6 +452,15 @@ body.inroom #room{position:fixed;inset:0;margin:0;border:0;height:auto!important
 .defi.won .medal{filter:none;opacity:1;border-color:var(--gold);box-shadow:0 0 16px rgba(232,194,122,.5)}
 .defi small{color:var(--mute)}
 
+/* scanner de code-barres */
+#scan{position:fixed;inset:0;z-index:70;background:#0c0610;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:12px;padding:16px 14px calc(18px + env(safe-area-inset-bottom))}
+#scan video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.scanf{position:absolute;left:8%;right:8%;top:50%;height:30vh;max-height:240px;transform:translateY(-62%);border:3px solid var(--gold2);border-radius:16px;box-shadow:0 0 0 100vmax rgba(8,4,12,.55);pointer-events:none}
+.scanf i{position:absolute;left:6%;right:6%;top:50%;height:2px;background:#ff5a6a;box-shadow:0 0 10px #ff5a6a;animation:scanl 1.6s ease-in-out infinite alternate}
+@keyframes scanl{from{transform:translateY(-36px)}to{transform:translateY(36px)}}
+#scan p{position:relative;margin:0;text-align:center;color:#fff;text-shadow:0 1px 6px #000;max-width:460px}
+.scanb{position:relative;display:flex;flex-wrap:wrap;gap:10px;justify-content:center}.scanb .btn{background:rgba(30,17,9,.85)}
+@media(prefers-reduced-motion:reduce){.scanf i{animation:none}}
 /* fiche / formulaire */
 .ov{position:fixed;inset:0;z-index:40;background:rgba(10,4,14,.75);display:none;justify-content:center;align-items:flex-start;overflow-y:auto;padding:20px 10px}
 .ov.on{display:flex}
@@ -811,7 +821,7 @@ function caseHTML(shelves,isLastCase,idx,ghost){const k=kk(),dp=caseDp(),q=n=>Ma
   return `<button class="slot" data-open="${esc(b.id)}" data-k="${esc(it.k)}" aria-label="${esc(b.t)}" style="--h:${h}px;--t:${t}px;--d:${d}px;--c:${col(b)};width:${bmode==='cover'?d+4:t}px"><div class="book">${bookFace(b)}</div></button>`}).join('')}</div><div class="plank"><i class="pt"></i><i class="pb"></i></div></div>`).join('')}</div>
  <div class="plinth"><span class="casenum">${ghost?'✨':(['I','II','III','IV','V','VI','VII','VIII','IX','X'][idx]||idx+1)}</span></div>
  <div class="fr t"></div>${ghost?'':`<button class="sign${(S.signs||{})[idx]?'':' empty'}" data-sign="${idx}" aria-label="Panneau de la bibliothèque ${idx+1}">${esc((S.signs||{})[idx]||'✎ Nommer')}</button>`}<div class="fr v"></div><div class="fr l"></div><div class="fr r"></div>${ghost?`<div class="ghostin"><span>✨</span><b>Prochaine bibliothèque</b><small>Elle se remplira quand la précédente sera pleine</small></div>`:''}</div>`}
-let stops=[],segs=[];
+let stops=[],segs=[];window.__cam=()=>({camS,camY,camZ,camW,roomH,viewH,stops:stops.map(s=>[Math.round(s.x),Math.round(s.z||0),s.a||0,s.n]),n:stops.length});
 let camN='1';
 function drawShelf(){const room=$('#room');if(!room)return;const wide=matchMedia('(min-width:760px)').matches;
  const RW=room.clientWidth;camW=Math.round(Math.min(wide?RW*.62:RW*.84,760));const W=camW-44;const SPC=4;const gap=40,pad=40;
@@ -867,7 +877,7 @@ function pullBook(el){document.querySelectorAll('.slot.pull').forEach(s=>{if(s!=
  el.classList.add('pull');void el.offsetWidth;el.classList.add('out')}
 function unpull(el,now){el.classList.remove('out');clearTimeout(el._pt);const end=()=>{if(el.classList.contains('out'))return;el.classList.remove('pull');if(!el.closest('.vit'))el.querySelector('.cover')?.remove()};if(now)end();else el._pt=setTimeout(end,760)}
 let freeX1=0,floorD=460,camInit=false,palCat='f',roomBound=false,arr=false,arrTab='',selK=null,palOn=false,camY=0,camZ=0,camYaw=0,roomH=600,viewH=600;
-const zMax=()=>Math.round(camW*1.15),zFit=()=>Math.min(0,Math.round(camW*.18-(1000*(roomH+150)/Math.max(200,viewH-(innerWidth>=760?330:215))-1000))),yFit=()=>{const sc=Math.max(200,viewH-(innerWidth>=760?330:215))/(roomH+150);return Math.round((roomH-70)/2+24-.42*viewH-(.08*viewH+22)/sc+.42*viewH*(1-1/sc)*0)},clampZ=z=>Math.max(zFit()-700,Math.min(zMax(),z)),fixY=()=>{const ex=roomH*.3,oy=.42*viewH,vz=floorD-(camW*.18-camZ),sc=vz<950?1000/(1000-vz):20;const hi=Math.min(Math.max(0,roomH+84-viewH)+ex,24+roomH-oy-(viewH-oy)/sc),Rw=camW*.18-camZ,sw=Rw>-950?1000/(1000+Rw):20,lo=Math.min(-78-oy+oy/sw,hi);camY=Math.max(lo,Math.min(hi,camY))};
+const zMax=()=>Math.round(camW*1.15),zFit=()=>Math.min(0,Math.round(camW*.18-(1000*(roomH+150)/Math.max(200,viewH-(innerWidth>=760?330:215))-1000))),yFit=()=>{const sc=Math.max(200,viewH-(innerWidth>=760?330:215))/(roomH+150);return Math.round((roomH-70)/2+24-.42*viewH-(.08*viewH+22)/sc+.42*viewH*(1-1/sc)*0)},clampZ=z=>Math.max(zFit()-700,Math.min(zMax(),z)),fixY=()=>{const ex=roomH*.3,oy=.42*viewH,vz=floorD-(camW*.18-camZ),sc=vz<950?1000/(1000-vz):20;const hi=Math.min(Math.max(0,roomH+84-viewH)+ex,24+roomH-oy-(viewH-oy)/sc),Rw=camW*.18-camZ,sw=Rw>-950?1000/(1000+Rw):20,hi2=hi+(innerWidth>=760?120:100)/sc,lo=Math.min(-78-oy+oy/sw-(innerWidth>=760?170:150)/sw,hi2);camY=Math.max(lo,Math.min(hi2,camY))};
 /* rangement choisi : S.sh = une liste par étagère, 4 étagères par bibliothèque ; clés 'b:<id livre>' ou 'd:<objet>:<n°>' */
 const bx=(x,y,z,w,h,d,c,r=4)=>`<div class="bx" style="left:${x}px;bottom:${y}px;width:${w}px;height:${h}px;transform:translateZ(${z}px);--d:${d}px;--c:${c};--r:${r}px"><i class="bf"></i><i class="bl"></i><i class="br"></i><i class="bt"></i></div>`;
 function furnHTML(key,x,H,k){const t=key.split(':')[1],q=n=>Math.round(n*k),X='<span class="xdel" aria-hidden="true">✕</span>';
@@ -900,7 +910,7 @@ function drawArr(){const el=$('#arrbar');if(!el)return;$('#room')?.classList.tog
  <div class="atabs">${[['deco','🧸','Déco'],['furn','🪑','Meubles'],['wall','🖼️','Mur'],['cur','🪟','Rideaux']].map(([k,ic,l])=>`<button data-atab="${k}" aria-pressed="${arrTab===k}"><b>${ic}</b>${l}</button>`).join('')}<button class="done" data-arr="end"><b>✓</b>Terminé</button></div>`;
  document.querySelectorAll('#cam [data-k]').forEach(e=>e.classList.toggle('sel',e.dataset.k===selK))}
 function bindRoom(){const room=$('#room');if(!room)return;const pts=new Map();let x0=0,y0=0,s0=0,cy0=0,moved=false,pd=0,pz=0;
- let dx_=false,dk=null,dg=null,dmv=false,dsx=0,dsy=0;
+ let dx_=false,dk=null,dg=null,dmv=false,dsx=0,dsy=0,mx0=0,my0=0;const scr=()=>Math.max(.2,1000/(1000+camW*.18-camZ));
  /* repérage « à la main » (rectangles à l'écran) : ne dépend pas du ciblage tactile de Safari dans la 3D */
  const inR=(r,x,y,p=0)=>r.width>0&&x>=r.left-p&&x<=r.right+p&&y>=r.top-p&&y<=r.bottom+p;
  const SHELF='#cam .case:not(.ghost) [data-k]';const hitItem=(x,y,skip,sel)=>{let best=null,ba=1e12;document.querySelectorAll(sel||'#cam .case:not(.ghost) [data-k],#cam .fdeco,#cam .furn').forEach(el=>{if(el.dataset.k===skip)return;const r=el.getBoundingClientRect();if(inR(r,x,y,5)){const A=r.width*r.height;if(A<ba){ba=A;best=el}}});return best};
@@ -920,18 +930,19 @@ function bindRoom(){const room=$('#room');if(!room)return;const pts=new Map();le
   const fx=((x-r.left)/sc-freeX1)/camW,fy=Math.max(.08,Math.min(1,((y-r.top)/sc+p.h*.3)/roomH));
   if(kd==='d'){rmK(dk);S.free.push({k:'f:'+dk.slice(2),fx,fy})}else{const f=S.free.find(f=>f.k===dk);if(!f)return false;f.fx=fx;f.fy=fy}return true};
  room.addEventListener('pointerdown',e=>{if(arr&&!bfilter&&pts.size===0){const xs=document.querySelector('#cam .sel .xdel'),onX=xs&&inR(xs.getBoundingClientRect(),e.clientX,e.clientY,10);const it=onX?xs.closest('[data-k]'):hitItem(e.clientX,e.clientY);if(it){e.preventDefault();dk=it.dataset.k;dx_=!!onX;dmv=false;dsx=e.clientX;dsy=e.clientY;try{room.setPointerCapture(e.pointerId)}catch(err){}return}}
-  pts.set(e.pointerId,e);if(pts.size===1){moved=false;x0=e.clientX;y0=e.clientY;s0=camS;cy0=camY}else if(pts.size===2){const[a,b]=[...pts.values()];pd=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);pz=camZ}});
+  if(pts.size>=2)pts.clear();pts.set(e.pointerId,e);try{room.setPointerCapture(e.pointerId)}catch(err){}if(pts.size===1){moved=false;x0=e.clientX;y0=e.clientY;s0=camS;cy0=camY}else if(pts.size===2){const[a,b]=[...pts.values()];pd=Math.max(20,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY));pz=camZ;mx0=(a.clientX+b.clientX)/2;my0=(a.clientY+b.clientY)/2;s0=camS;cy0=camY}});
  room.addEventListener('pointermove',e=>{if(dk){if(!dmv&&Math.hypot(e.clientX-dsx,e.clientY-dsy)>8){dmv=true;const src=document.querySelector(`#cam [data-k="${CSS.escape(dk)}"]`);dg=document.createElement('div');dg.className='dragghost';
     if(dk[0]==='d'||dk[0]==='f'){const n=dk.split(':')[1];dg.innerHTML=pimg(n,90).d}else if(dk[0]==='u'){dg.innerHTML=`<span class="gbk" style="writing-mode:horizontal-tb;background:#6e2d50">${dk.includes('table')?'Petite table':'Fauteuil'}</span>`}else{const b=find(dk.slice(2));dg.innerHTML=`<span class="gbk" style="background:${col(b)}">${esc(b.t)}</span>`}
     document.body.appendChild(dg);src&&src.classList.add('lift')}
    if(dg){dg.style.left=e.clientX+'px';dg.style.top=e.clientY+'px'}return}
   if(!pts.has(e.pointerId))return;pts.set(e.pointerId,e);
-  if(pts.size===2){const[a,b]=[...pts.values()];const d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);camZ=clampZ(pz+(d-pd)*1.6);moved=true;$('#cam').classList.add('drag');fixY();applyCam();return}
-  const dx=e.clientX-x0,dy=e.clientY-y0,zf=Math.max(.35,1+camZ/600);if(!moved&&(Math.abs(dx)>6||Math.abs(dy)>6)){moved=true;$('#cam').classList.add('drag');try{room.setPointerCapture(e.pointerId)}catch(err){}}
-  if(moved){camS=Math.max(0,Math.min(stops.length-1,s0-dx/(camW*.9*zf)));camY=cy0-dy/zf;fixY();applyCam()}});
+  if(pts.size===2){const[a,b]=[...pts.values()];const d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);const R0=1000+camW*.18-pz;camZ=clampZ(pz+R0*(1-pd/Math.max(20,d)));const zf=scr(),cx=(a.clientX+b.clientX)/2-mx0,cy=(a.clientY+b.clientY)/2-my0;camS=Math.max(0,Math.min(stops.length-1,s0-cx/((camW+40)*zf)));camY=cy0-cy/zf;moved=true;$('#cam').classList.add('drag');fixY();applyCam();return}
+  const dx=e.clientX-x0,dy=e.clientY-y0,zf=scr();if(!moved&&(Math.abs(dx)>6||Math.abs(dy)>6)){moved=true;$('#cam').classList.add('drag')}
+  if(moved){camS=Math.max(0,Math.min(stops.length-1,s0-dx/((camW+40)*zf)));camY=cy0-dy/zf;fixY();applyCam()}});
  const up=e=>{if(dk){const was=dmv;if(dg){dg.remove();dg=null}if(was){room.dataset.dragged='1';setTimeout(()=>delete room.dataset.dragged,120);const ok=e.type==='pointerup'&&dropAny(e.clientX,e.clientY);dk=null;selK=null;if(ok)save();drawShelf();return}const k=dk;dk=null;room.dataset.dragged='1';setTimeout(()=>delete room.dataset.dragged,150);if(dx_&&k[0]!=='b'){delK(k);selK=null;save();drawShelf();return}selK=selK===k?null:k;drawArr();return}
-  pts.delete(e.pointerId);if(pts.size)return;$('#cam')?.classList.remove('drag');if(moved){room.dataset.dragged='1';setTimeout(()=>delete room.dataset.dragged,80);applyCam()}};
- room.addEventListener('pointerup',up);room.addEventListener('pointercancel',up);
+  pts.delete(e.pointerId);if(pts.size){const r=[...pts.values()][0];x0=r.clientX;y0=r.clientY;s0=camS;cy0=camY;return}$('#cam')?.classList.remove('drag');if(moved){room.dataset.dragged='1';setTimeout(()=>delete room.dataset.dragged,80);applyCam()}};
+ room.addEventListener('pointerup',up);room.addEventListener('pointercancel',up);room.addEventListener('lostpointercapture',e=>{if(pts.has(e.pointerId))up(e)});
+ room.addEventListener('touchend',e=>{if(!e.touches.length&&pts.size){pts.clear();$('#cam')?.classList.remove('drag')}});room.addEventListener('touchcancel',e=>{if(!e.touches.length){pts.clear();$('#cam')?.classList.remove('drag')}});
  /* iPhone : empêche la page de défiler quand le doigt glisse dans la pièce */
  room.addEventListener('touchmove',e=>{if(e.cancelable)e.preventDefault()},{passive:false});room.addEventListener('gesturestart',e=>e.preventDefault());room.addEventListener('gesturechange',e=>e.preventDefault());
  room.addEventListener('wheel',e=>{e.preventDefault();camZ=clampZ(camZ-e.deltaY);fixY();applyCam()},{passive:false});
@@ -1049,7 +1060,7 @@ function showBook(b){const pc=b.s==='Terminé'?(+b.p||0):(+b.pc||0);
  $('#ov').classList.add('on')}
 function form(b,st){const x=b||{s:st||'Pile à lire',f:'Papier'};const opt=(a,v)=>a.map(o=>`<option ${o===v?'selected':''}>${esc(o)}</option>`).join('');const n=(k,l,t='text',cls='')=>`<label class="${cls}">${l}<input name="${k}" type="${t}" value="${esc(x[k]??'')}" ${t==='number'?'min="0" step="any" inputmode="decimal"':''}></label>`;
  $('#sheet').innerHTML=`<h2>${b?'Modifier le livre':x.s==='Wishlist'?'Nouvelle envie':'Nouveau livre'}</h2><form class="fm" id="bf">
- <div class="w isbn"><label>ISBN (13 chiffres sous le code-barres)<input name="isbn" inputmode="numeric" value="${esc(x.isbn||'')}" placeholder="ex. 9782386900327"></label><button type="button" class="btn p" id="fill">Remplir</button><span class="hint" id="fillmsg">Tape l'ISBN : titre, autrice, pages, genre, résumé et couverture se remplissent tout seuls.</span></div>
+ <div class="w isbn"><label>ISBN (13 chiffres sous le code-barres)<input name="isbn" inputmode="numeric" value="${esc(x.isbn||'')}" placeholder="ex. 9782386900327"></label><button type="button" class="btn p" id="fill">Remplir</button><button type="button" class="btn" id="scanb">📷 Scanner le code-barres</button><span class="hint" id="fillmsg">Tape l'ISBN : titre, autrice, pages, genre, résumé et couverture se remplissent tout seuls.</span></div>
  ${n('t','Titre','text','w')}${n('a','Auteur·rice')}<label>Genre<input name="g" list="gl" value="${esc(x.g||'')}"><datalist id="gl">${GEN.map(g=>`<option value="${esc(g)}">`).join('')}</datalist></label>
  ${n('serie','Saga / série')}${n('tome','Tome','number')}
  <label>Statut<select name="s">${opt(STAT,x.s)}</select></label><label>Format<select name="f">${opt(FMT,x.f)}</select></label>
@@ -1065,6 +1076,7 @@ function form(b,st){const x=b||{s:st||'Pile à lire',f:'Papier'};const opt=(a,v)
  <label class="w">Résumé<textarea name="sum">${esc(x.sum||'')}</textarea></label>
  <div class="acts w"><button type="button" class="btn" data-close>Annuler</button><button class="btn p">Enregistrer</button></div></form>`;
  $('#ov').classList.add('on');
+ $('#scanb').addEventListener('click',scanOpen);
  {const F=$('#bf'),pv=$('#covpv'),msg=$('#covmsg');const show=()=>{const u=F.imgf.value||F.img.value.trim();if(!u){pv.innerHTML='';msg.textContent="Sans image, la couverture est dessinée avec la couleur choisie.";return}
    if(!okUrl(u)){pv.innerHTML='';msg.textContent="Le lien doit commencer par https://";return}
    const im=new Image();im.referrerPolicy='no-referrer';im.alt='';im.onload=()=>{pv.innerHTML='';pv.appendChild(im);msg.textContent=F.imgf.value?'Photo choisie ✓':'Image trouvée ✓'};
@@ -1076,7 +1088,55 @@ function form(b,st){const x=b||{s:st||'Pile à lire',f:'Papier'};const opt=(a,v)
   if(o.s==='Terminé'&&!o.d2)o.d2=today();if(o.s==='Commencé'&&!o.d1)o.d1=today();
   if(b)Object.assign(b,o);else{S.books.unshift({id:Date.now().toString(36),qts:[],emo:[],...o})}
   save();close();R[view]()})}
-const close=()=>{$('#ov').classList.remove('on');document.querySelectorAll('.slot.out').forEach(s=>unpull(s))};
+const close=()=>{scanStop();$('#ov').classList.remove('on');document.querySelectorAll('.slot.out').forEach(s=>unpull(s))};
+
+/* ---------- scanner le code-barres (EAN-13 → ISBN), sans bibliothèque externe ---------- */
+const EANL=['3211','2221','2122','1411','1132','1231','1114','1312','1213','3112'].map(p=>[...p].map(Number));
+const EANP=['LLLLLL','LLGLGG','LLGGLG','LLGGGL','LGLLGG','LGGLLG','LGGGLL','LGLGLG','LGLGGL','LGGLGL'];
+const eanDigit=(r,o,rev)=>{const T=r[o]+r[o+1]+r[o+2]+r[o+3],m=T/7;let bd=-1,be=9;for(let d=0;d<10;d++){const p=EANL[d];let e=0;for(let k=0;k<4;k++)e+=Math.abs(r[o+k]/m-p[rev?3-k:k]);if(e<be){be=e;bd=d}}return[bd,be]};
+function eanRuns(runs){const n=runs.length;for(let i=1;i+58<n;i+=2){const a=runs[i],b=runs[i+1],c=runs[i+2],m=(a+b+c)/3;if(a>1.7*m||b>1.7*m||c>1.7*m||a<.45*m||b<.45*m||c<.45*m)continue;if(runs[i-1]<3*m)continue;
+  let W=0;for(let k=0;k<59;k++)W+=runs[i+k];const mw=W/95;if(mw<1.2||m<.6*mw||m>1.5*mw)continue;
+  let dig=[],par='',err=0,ok=true;for(let d=0;d<6&&ok;d++){const o=i+3+d*4,L=eanDigit(runs,o,false),G=eanDigit(runs,o,true),g=G[1]<L[1],x=g?G:L;if(x[1]>1.9)ok=false;dig.push(x[0]);par+=g?'G':'L';err+=x[1]}
+  if(!ok)continue;const first=EANP.indexOf(par);if(first<0)continue;
+  for(let d=0;d<6&&ok;d++){const x=eanDigit(runs,i+32+d*4,false);if(x[1]>1.9)ok=false;dig.push(x[0]);err+=x[1]}
+  if(!ok)continue;const all=[first,...dig];let t=0;for(let k=0;k<12;k++)t+=all[k]*(k%2?3:1);if((10-t%10)%10!==all[12])continue;return{code:all.join(''),err}}return null}
+function eanRow(g,w){/* g : niveaux de gris d'une ligne → largeurs des barres */
+ const win=Math.max(12,Math.round(w/14)),bin=new Uint8Array(w);let runs=[],cur=0,len=0;
+ for(let x=0;x<w;x++){let mn=255,mx=0;const a=Math.max(0,x-win),b=Math.min(w-1,x+win);for(let k=a;k<=b;k+=2){const v=g[k];if(v<mn)mn=v;if(v>mx)mx=v}const dark=mx-mn>36&&g[x]<(mn+mx)/2?1:0;if(x===0){cur=dark;len=1}else if(dark===cur)len++;else{runs.push(len);cur=dark;len=1}bin[x]=dark}
+ runs.push(len);if(bin[0]===1)runs.unshift(0);/* runs[0] = blanc */
+ let r=eanRuns(runs);if(r)return r;const rv=runs.slice().reverse();if(rv.length%2===0)rv.unshift(0);return eanRuns(rv)}
+function eanScan(data,w,h,rows){/* data : pixels RGBA ; essaie plusieurs lignes horizontales */
+ const g=new Uint8Array(w),hits={};let best=null;
+ for(let j=0;j<rows;j++){const y=Math.round(h*(.12+.76*(j+.5)/rows));if(y<1||y>=h-1)continue;for(let x=0;x<w;x++){let v=0;for(let dy=-1;dy<=1;dy++){const o=((y+dy)*w+x)*4;v+=data[o]*.3+data[o+1]*.59+data[o+2]*.11}g[x]=v/3}
+  for(let x=1;x<w-1;x++)g[x]=(g[x-1]+2*g[x]+g[x+1])>>2;const r=eanRow(g,w);if(r){hits[r.code]=(hits[r.code]||0)+1;if(!best||hits[r.code]>hits[best])best=r.code}}
+ return best?{code:best,n:hits[best]}:null}
+window.__ean=(data,w,h,rows)=>eanScan(data,w,h,rows||24);window.__scanImg=(im)=>scanImage(im,im.naturalWidth,im.naturalHeight);
+const isIsbn=c=>/^97[89]\d{10}$/.test(c);
+function scanImage(src,W,H){/* photo : à l'endroit, puis tournée d'un quart de tour */
+ const c=document.createElement('canvas'),x=c.getContext('2d',{willReadFrequently:true});const k=Math.min(1,2200/Math.max(W,H)),w=Math.round(W*k),h=Math.round(H*k);
+ c.width=w;c.height=h;x.drawImage(src,0,0,w,h);let r=eanScan(x.getImageData(0,0,w,h).data,w,h,48);if(r)return r.code;
+ c.width=h;c.height=w;x.translate(h,0);x.rotate(Math.PI/2);x.drawImage(src,0,0,w,h);r=eanScan(x.getImageData(0,0,h,w).data,h,w,48);return r?r.code:''}
+let scanS=null;
+function scanStop(){if(scanS){scanS.stop=true;try{scanS.stream&&scanS.stream.getTracks().forEach(t=>t.stop())}catch(e){}scanS=null}const o=$('#scan');if(o)o.remove()}
+function scanDone(code){scanStop();const F=$('#bf');if(!F)return;F.isbn.value=code;try{navigator.vibrate&&navigator.vibrate(80)}catch(e){}lastIsbn='';remplir(true)}
+async function scanOpen(){scanStop();const o=document.createElement('div');o.id='scan';o.setAttribute('role','dialog');o.setAttribute('aria-label','Scanner le code-barres');
+ o.innerHTML=`<video playsinline autoplay muted></video><div class="scanf"><i></i></div><p id="scanmsg">Place le code-barres du livre dans le cadre, bien à plat et bien éclairé.</p><div class="scanb"><label class="btn" style="cursor:pointer">🖼️ Prendre une photo à la place<input type="file" accept="image/*" capture="environment" id="scanfile" hidden></label><button type="button" class="btn p" id="scanx">Annuler</button></div>`;
+ document.body.appendChild(o);const msg=o.querySelector('#scanmsg'),v=o.querySelector('video');
+ o.querySelector('#scanx').addEventListener('click',scanStop);
+ o.querySelector('#scanfile').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{const code=scanImage(im,im.naturalWidth,im.naturalHeight);URL.revokeObjectURL(im.src);if(isIsbn(code))scanDone(code);else msg.textContent=code?`J'ai lu ${code}, mais ce n'est pas un ISBN de livre (il commence par 978 ou 979).`:"Je n'arrive pas à lire le code sur cette photo. Rapproche-toi, code-barres bien droit et net, puis réessaie."};im.src=URL.createObjectURL(f)});
+ const st={stop:false,stream:null};scanS=st;
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){msg.textContent="La caméra en direct n'est pas disponible ici. Utilise « Prendre une photo ».";return}
+ try{st.stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}})}catch(e){msg.textContent="Je n'ai pas accès à la caméra (autorise-la dans Safari), ou utilise « Prendre une photo ».";return}
+ if(st.stop){st.stream.getTracks().forEach(t=>t.stop());return}
+ v.srcObject=st.stream;try{await v.play()}catch(e){}
+ try{const tr=st.stream.getVideoTracks()[0],cap=tr.getCapabilities?tr.getCapabilities():{};if(cap.zoom&&cap.zoom.max>=2)await tr.applyConstraints({advanced:[{zoom:Math.min(2,cap.zoom.max)}]});if(cap.focusMode&&cap.focusMode.includes('continuous'))await tr.applyConstraints({advanced:[{focusMode:'continuous'}]})}catch(e){}
+ const c=document.createElement('canvas'),x=c.getContext('2d',{willReadFrequently:true});let det=null,last='',same=0;try{if('BarcodeDetector'in window)det=new BarcodeDetector({formats:['ean_13']})}catch(e){}
+ const tick=async()=>{if(st.stop)return;const vw=v.videoWidth,vh=v.videoHeight;if(vw&&vh){let code='';
+   if(det){try{const r=await det.detect(v);if(r&&r[0])code=r[0].rawValue||''}catch(e){det=null}}
+   if(!code){const bh=Math.round(vh*.5),by=Math.round(vh*.25);c.width=vw;c.height=bh;x.drawImage(v,0,by,vw,bh,0,0,vw,bh);const r=eanScan(x.getImageData(0,0,vw,bh).data,vw,bh,16);if(r)code=r.code;
+    if(!code&&vh>vw*.9){/* téléphone tenu droit, code-barres vertical dans l'image */c.width=vh;c.height=Math.round(vw*.6);x.save();x.translate(vh,0);x.rotate(Math.PI/2);x.drawImage(v,0,-Math.round(vw*.2));x.restore();const r2=eanScan(x.getImageData(0,0,c.width,c.height).data,c.width,c.height,12);if(r2)code=r2.code}}
+   if(code&&isIsbn(code)){if(code===last)same++;else{last=code;same=1}if(same>=2)return scanDone(code)}else if(code){msg.textContent="Ce code-barres n'est pas un ISBN de livre : cherche celui qui commence par 978 ou 979."}}
+  setTimeout(tick,110)};tick()}
 
 /* ---------- recherche ISBN ---------- */
 const GMAP=[['romantasy','Romantasy'],['dark romance','Dark Romance'],['fantasy','Fantasy'],['fantastique','Fantasy'],['science fiction','Science-fiction'],['science-fiction','Science-fiction'],['dystopi','Dystopique'],['romance','Romance'],['love stor','Romance'],['thriller','Thriller'],['suspense','Thriller'],['mystery','Mystère'],['detective','Crime'],['crime','Crime'],['policier','Crime'],['horror','Horreur'],['horreur','Horreur'],['biograph','Biographie'],['comic','BD / Manga'],['manga','BD / Manga'],['juvenile','Jeunesse'],['young adult','Jeunesse'],['jeunesse','Jeunesse'],['self-help','Développement personnel'],['adventure','Aventure'],['humor','Comédie'],['classic','Classique'],['drama','Drame']];
@@ -1144,6 +1204,7 @@ document.addEventListener('change',e=>{const t=e.target;
  if(t.id==='draw'&&t.files[0]){const im=new Image();im.onload=()=>{const c=document.createElement('canvas');const s=Math.min(1,480/Math.max(im.width,im.height));c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);const b=find(cId);b.draw=[...(b.draw||[]),c.toDataURL('image/jpeg',.72)];URL.revokeObjectURL(im.src);save();R.carnet()};im.src=URL.createObjectURL(t.files[0])}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+['gesturestart','gesturechange','gestureend'].forEach(n=>document.addEventListener(n,e=>{if(view==='biblio')e.preventDefault()},{passive:false}));
 let rt,lastW=innerWidth,lastH=innerHeight;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(Math.abs(innerWidth-lastW)<2&&Math.abs(innerHeight-lastH)<140)return;lastW=innerWidth;lastH=innerHeight;if(view==='biblio')drawShelf()},250)});
 
 /* ---------- démarrage ---------- */
