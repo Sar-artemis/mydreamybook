@@ -461,6 +461,30 @@ body.inroom #room{position:fixed;inset:0;margin:0;border:0;height:auto!important
 #scan p{position:relative;margin:0;text-align:center;color:#fff;text-shadow:0 1px 6px #000;max-width:460px}
 .scanb{position:relative;display:flex;flex-wrap:wrap;gap:10px;justify-content:center}.scanb .btn{background:rgba(30,17,9,.85)}
 @media(prefers-reduced-motion:reduce){.scanf i{animation:none}}
+/* partage entre amies */
+.tile.wide{grid-column:1/-1;flex-direction:row;min-height:64px;justify-content:center;gap:12px;padding:10px 14px}.tile.wide .n{font-size:14px}
+.pubtg{display:block;margin:14px 0 0;border:1.6px solid #4a2f1b;background:rgba(255,250,232,.35);color:#3b2a1a;border-radius:255px 18px 225px 18px/18px 225px 18px 255px;padding:6px 14px;min-height:40px;font-size:16px}
+.pubtg[aria-pressed=true]{background:#3f6b4a;border-color:#27452f;color:#fbf0d8}
+.amih{margin:0 0 6px;font-size:22px;color:var(--gold2)}.amih2{margin:16px 0 8px;font-size:18px}.amih2 small{color:var(--mute);font-weight:400}
+.amis{margin:0 0 10px;color:var(--mute);font-size:15px}.amimsg{margin:8px 0 0;color:var(--gold2);min-height:1em}
+#v-amies .card{max-width:820px;margin:0 auto 14px}
+#v-amies .list{display:flex;flex-direction:column;gap:10px}
+.item.ami{grid-template-columns:48px minmax(0,1fr) auto;width:100%;color:inherit}.item.ami h3{margin:0;font-size:19px}.item.ami p{margin:0;color:var(--mute);font-size:15px}
+.amiav{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(160deg,#7b4aa3,#55307a);border:1px solid var(--gold2);font-size:22px;font-weight:700;color:#fff}
+.amipaste{margin-top:12px}.amipaste summary{cursor:pointer;color:var(--gold2);min-height:36px}
+#v-amies textarea{width:100%;border:1px solid var(--line);background:rgba(20,10,28,.6);color:var(--ink);border-radius:12px;padding:8px 10px;font-size:15px;margin:6px 0;word-break:break-all}
+.shopts{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:4px 12px}
+#v-amies .kp{color:var(--ink);min-height:38px}#v-amies .kp i{border-color:var(--gold2);background:rgba(255,255,255,.06)}#v-amies .kp[aria-pressed=true] i::after{color:var(--gold2)}#v-amies .kp[aria-pressed=true] span{background:none;font-weight:600}
+.publist{display:flex;flex-direction:column;gap:6px;max-height:330px;overflow-y:auto;padding-right:2px}
+.pubrow{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;border:1px solid var(--line);background:rgba(255,255,255,.04);border-radius:12px;padding:8px 12px;min-height:48px;color:inherit}
+.pubrow small{display:block;color:var(--mute);font-size:14px}.pubrow b{flex:none;font-weight:600;font-size:15px;color:var(--mute)}
+.pubrow[aria-pressed=true]{border-color:#7fbf8f;background:rgba(90,160,110,.16)}.pubrow[aria-pressed=true] b{color:#a8e0b4}
+#amimk[disabled]{opacity:.45}
+.amilink{margin-top:14px;border-top:1px dashed var(--line);padding-top:10px}.amilink p{margin:0 0 4px}
+.abook{display:grid;grid-template-columns:76px minmax(0,1fr);gap:14px;align-items:start;border-top:1px dashed var(--line);padding:14px 0}
+.abook h3{margin:0;font-size:20px}.abook p{margin:2px 0 0;color:var(--mute)}
+.akp{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px!important}.akp span{border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:14px;color:var(--ink);background:rgba(255,255,255,.06)}
+.aem{font-style:italic}
 /* fiche / formulaire */
 .ov{position:fixed;inset:0;z-index:40;background:rgba(10,4,14,.75);display:none;justify-content:center;align-items:flex-start;overflow-y:auto;padding:20px 10px}
 .ov.on{display:flex}
@@ -543,6 +567,7 @@ body.inroom #room{position:fixed;inset:0;margin:0;border:0;height:auto!important
   <section class="view" id="v-coeurs"></section>
   <section class="view" id="v-stats"></section>
   <section class="view" id="v-defis"></section>
+  <section class="view" id="v-amies"></section>
   <div class="foot">
     <div id="saved">Tes livres sont gardés dans ce navigateur.</div>
     <details><summary style="cursor:pointer;padding:8px">Sauvegarder ou importer mes livres</summary>
@@ -564,6 +589,7 @@ const PAL=['#4a2468','#2a2a5e','#5b2b4e','#1f4a5a','#6b3f8f','#3a1f52','#7a2e4e'
 
 /* ---------- icônes ---------- */
 const I={
+friends:'<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="14" cy="14" r="5"/><circle cx="27" cy="15" r="4.2"/><path d="M4 31c1-7 6-10 10-10s9 3 10 10M24 22c5-1 10 2 12 8"/><path d="M31 5l1 2.6 2.6 1-2.6 1-1 2.6-1-2.6-2.6-1 2.6-1z" stroke-width="1.1"/></svg>',
 book:'<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M20 10c-4-3-10-3-15-1v22c5-2 11-2 15 1 4-3 10-3 15-1V9c-5-2-11-2-15 1zM20 10v22"/><path d="M9 15h6M9 19h6M25 15h6M25 19h6" stroke-width="1.1"/></svg>',
 pal:'<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="8" y="6" width="24" height="28" rx="2"/><path d="M13 13h14M13 18h14M13 23h10"/><path d="M27 30l3 3 5-7" stroke="currentColor"/></svg>',
 open:'<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 11c6-2 11-1 16 3 5-4 10-5 16-3v19c-6-2-11-1-16 3-5-4-10-5-16-3z"/><path d="M20 14v19"/><path d="M27 6l2 3 3 1-3 1-2 3-1-3-3-1 3-1z" fill="currentColor" stroke="none"/></svg>',
@@ -652,6 +678,7 @@ R.home=()=>{const n=k=>by(k).length;
  <div class="tiles">
   ${[['biblio','book','Ma bibliothèque',S.books.length],['pal','pal','Ma PAL',n('Pile à lire')],['encours','open','Mes lectures en cours',n('Commencé')],['lus','check','Mes livres lus',n('Terminé')],['envies','heart','Mes envies',n('Wishlist')],['carnet','quill','Mon carnet',''],['coeurs','heartF','Mes coups de cœur',S.books.filter(b=>b.fav).length],['stats','stats','Mes stats',''],['defis','trophy','Mes défis','']]
    .map(([v,ic,l,c])=>`<button class="tile" data-go="${v}">${I[ic]}<b>${l}</b>${c!==''?`<span class="n">${c} livre${c>1?'s':''}</span>`:''}</button>`).join('')}
+ <button class="tile wide" data-go="amies">${I.friends}<b>Mes amies</b><span class="n">${(S.friends||[]).length?`${S.friends.length} amie${S.friends.length>1?'s':''} · `:''}partager mes lectures</span></button>
  </div><button class="cta" data-add="Pile à lire">+ Ajouter un livre</button>`};
 
 /* ---------- bibliothèque 3D ---------- */
@@ -998,6 +1025,7 @@ R.carnet=()=>{const L=S.books.filter(b=>b.s==='Terminé'||b.s==='Commencé'||b.s
  $('#v-carnet').innerHTML=header('quill','Mon carnet','de lecture')+(b?`<div class="notebook pad"><i class="rings" aria-hidden="true"></i><svg class="padsk" viewBox="0 0 92 74" aria-hidden="true" fill="none" stroke="#5a3216" stroke-width="1.3" stroke-linecap="round"><path d="M58 10a24 24 0 1 0 22 36a19 19 0 0 1-22-36z"/><path d="M60 13a21 21 0 0 0-9 30M55 18a17 17 0 0 0-5 20" opacity=".6"/><path d="M18 14l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM34 46l1.4 4 4 1.4-4 1.4-1.4 4-1.4-4-4-1.4 4-1.4zM12 52l1 3 3 1-3 1-1 3-1-3-3-1 3-1z"/><path d="M8 68c12-5 22 3 34-1s24-4 40 1" opacity=".7"/></svg>
  <select id="cbook" aria-label="Choisir un livre">${L.map(x=>`<option value="${esc(x.id)}" ${x.id===cId?'selected':''}>${esc(x.t)}</option>`).join('')}</select>
  <div class="padhead">${cov(b,'--d:90px')}<div><b style="font-size:20px">${esc(b.t)}</b><br><i>${esc(b.a)}</i><br><span style="color:#b07a1a">${stars(b.r)}</span> ${b.sp?stars(b.sp,'🌶️'):''}</div></div>
+ <button class="pubtg" data-pub="${esc(b.id)}" aria-pressed="${!!b.pub}">${b.pub?'👁️ Visible par mes amies':'🔒 Privé (visible seulement par moi)'}</button>
  <p class="padtip">Coche les points clés qui résument ta lecture${(b.kp||[]).length?` · <b>${b.kp.length} coché${b.kp.length>1?'s':''}</b>`:''}</p>
  ${KP.map(([h,arr])=>`<h3>${h}</h3>${kpList(b,arr)}`).join('')}
  <h3>Mes points à moi</h3>${(S.kpx||[]).length?kpList(b,S.kpx,true):''}<div class="kpadd"><input id="newkp" placeholder="Ajouter un point clé…" maxlength="60"><button class="nbtn" id="addkp">Ajouter</button></div>
@@ -1009,6 +1037,42 @@ R.carnet=()=>{const L=S.books.filter(b=>b.s==='Terminé'||b.s==='Commencé'||b.s
  <h3>Mes dessins</h3><div class="draws">${(b.draw||[]).map((d,i)=>`<figure><img alt="Mon dessin ${i+1}" src="${esc(d)}"><button data-deld="${i}" aria-label="Supprimer le dessin">✕</button></figure>`).join('')}</div>
  <label class="nbtn" style="display:inline-block;cursor:pointer">+ Ajouter un dessin ou une photo<input type="file" accept="image/*" id="draw" hidden></label>
  </div>`:'<p class="empty">Commence ou termine un livre pour remplir ton carnet.</p>')};
+
+/* ---------- partage entre amies : un lien qui contient seulement les lectures rendues visibles ---------- */
+const SHF=[['r','Ma note et les piments'],['kp','Mes points clés'],['emo','Mes émotions'],['rev','Mon avis'],['qts','Mes citations'],['mo','Mon moment préféré']];
+const shOpt=()=>S.share||(S.share={r:1,kp:1,emo:1,rev:1,qts:0,mo:0});
+const b64u={enc:u8=>{let t='';for(let i=0;i<u8.length;i+=8192)t+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(t).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')},dec:t=>{t=t.replace(/-/g,'+').replace(/_/g,'/');const b=atob(t+'==='.slice((t.length+3)%4)),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}};
+const pipe=async(u8,ts)=>new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(ts)).arrayBuffer());
+function sharePayload(){const o=shOpt();if(!S.uid)S.uid=Math.random().toString(36).slice(2,10)+Date.now().toString(36);
+ const L=S.books.filter(b=>b.pub).map(b=>{const x={t:b.t,a:b.a||'',s:b.s};if(b.isbn)x.i=String(b.isbn).replace(/[^0-9Xx]/g,'');if(/^https:\/\//i.test(b.img||'')&&b.img.length<300)x.im=b.img;if(b.c)x.c=b.c;if(b.fav)x.f=1;
+  if(o.r){if(b.r)x.r=+b.r;if(b.sp)x.sp=+b.sp}if(o.kp&&(b.kp||[]).length)x.kp=b.kp;if(o.emo&&(b.emo||[]).length)x.emo=b.emo;if(o.rev&&b.rev)x.rev=b.rev;if(o.qts&&(b.qts||[]).length)x.qts=b.qts;if(o.mo&&b.mo)x.mo=b.mo;return x});
+ return{v:1,id:S.uid,n:S.name||'Une amie',d:today(),b:L}}
+async function shareLink(){const u8=new TextEncoder().encode(JSON.stringify(sharePayload()));let p;try{if(typeof CompressionStream==='undefined')throw 0;p='z'+b64u.enc(await pipe(u8,new CompressionStream('deflate-raw')))}catch(e){p='j'+b64u.enc(u8)}
+ return location.href.split('#')[0]+'#ami='+p}
+const cut=(v,n)=>String(v==null?'':v).slice(0,n);const cutL=(a,n,m)=>(Array.isArray(a)?a:[]).slice(0,n).map(x=>cut(x,m)).filter(Boolean);
+async function readShare(txt){const m=/#?ami=([A-Za-z0-9_-]+)/.exec(String(txt||''));if(!m)return null;const p=m[1];let u8=b64u.dec(p.slice(1));if(p[0]==='z')u8=await pipe(u8,new DecompressionStream('deflate-raw'));else if(p[0]!=='j')return null;
+ const o=JSON.parse(new TextDecoder().decode(u8));if(!o||o.v!==1||!Array.isArray(o.b))return null;
+ /* tout ce qui vient d'un lien est nettoyé : longueurs limitées, liens https seulement, couleurs vérifiées */
+ return{id:cut(o.id,40)||('x'+hash(cut(o.n,60))),n:cut(o.n,60)||'Une amie',d:/^\d{4}-\d\d-\d\d$/.test(o.d)?o.d:'',b:o.b.slice(0,400).map(x=>({t:cut(x.t,200),a:cut(x.a,120),s:STAT.includes(x.s)?x.s:'',isbn:cut(x.i,13).replace(/[^0-9Xx]/g,''),img:/^https:\/\/[^\s"'<>]+$/i.test(x.im||'')?cut(x.im,300):'',c:/^#[0-9a-f]{6}$/i.test(x.c||'')?x.c:'',fav:x.f?1:0,r:Math.max(0,Math.min(5,+x.r||0)),sp:Math.max(0,Math.min(5,+x.sp||0)),kp:cutL(x.kp,40,60),emo:cutL(x.emo,20,40),rev:cut(x.rev,3000),qts:cutL(x.qts,30,600),mo:cut(x.mo,2000)})).filter(x=>x.t)}}
+async function importShare(txt,silent){let f=null;try{f=await readShare(txt)}catch(e){}
+ if(!f){if(!silent){const m=$('#amimsg');if(m)m.textContent="Ce lien ne contient pas de lectures partagées. Vérifie qu'il est copié en entier."}return false}
+ if(f.id===S.uid){go('amies');const m=$('#amimsg');if(m)m.textContent="C'est ton propre lien de partage 🙂 Envoie-le à tes amies.";return false}
+ const old=(S.friends||[]).find(x=>x.id===f.id);
+ $('#sheet').innerHTML=`<h2>${old?'Mettre à jour':'Ajouter'} les lectures de ${esc(f.n)} ?</h2><p style="margin:10px 0">${f.b.length} lecture${f.b.length>1?'s':''} partagée${f.b.length>1?'s':''}${f.d?` le ${fd(f.d)}`:''}. Elles apparaîtront dans « Mes amies », à côté de ta bibliothèque. Rien n'est modifié dans tes propres livres.</p><div class="acts"><button class="btn" data-close>Non merci</button><button class="btn p" id="amiok">${old?'Mettre à jour':'Ajouter'}</button></div>`;
+ $('#ov').classList.add('on');$('#amiok').addEventListener('click',()=>{S.friends=(S.friends||[]).filter(x=>x.id!==f.id);S.friends.unshift(f);save();close();amiOpen=f.id;go('amies')});return true}
+let amiOpen='',amiLink='';
+const amiBook=x=>`<div class="abook">${cov(x,'--d:76px')}<div><h3>${esc(x.t)}${x.fav?' 💜':''}</h3><p>${esc(x.a)}${x.s?` · ${esc(x.s==='Terminé'?'Lu':x.s==='Commencé'?'En cours':x.s)}`:''}</p>${x.r||x.sp?`<p><span style="color:var(--gold2)">${stars(x.r)}</span> ${x.sp?stars(x.sp,'🌶️'):''}</p>`:''}
+ ${x.kp.length?`<p class="akp">${x.kp.map(k=>`<span>${esc(k)}</span>`).join('')}</p>`:''}${x.emo.length?`<p class="aem">${x.emo.map(esc).join(' · ')}</p>`:''}${x.rev?`<div class="q"><small>Son avis</small>${esc(x.rev)}</div>`:''}${x.mo?`<div class="q"><small>Son moment préféré</small>${esc(x.mo)}</div>`:''}${x.qts.map(q=>`<div class="q"><small>Citation</small>« ${esc(q)} »</div>`).join('')}</div></div>`;
+R.amies=()=>{const o=shOpt(),mine=S.books.filter(b=>b.s!=='Wishlist'),pub=mine.filter(b=>b.pub),F=S.friends||[];const fr=F.find(x=>x.id===amiOpen);
+ $('#v-amies').innerHTML=header('friends','Mes amies','lectures partagées')+(fr?`<div class="card"><button class="btn" data-ami="">‹ Toutes mes amies</button><h3 class="amih">Les lectures de ${esc(fr.n)}</h3><p class="amis">${fr.b.length} lecture${fr.b.length>1?'s':''}${fr.d?` · reçues le ${fd(fr.d)}`:''}</p>${fr.b.map(amiBook).join('')||'<p class="empty">Aucune lecture partagée pour l\'instant.</p>'}<div class="acts"><button class="btn d" data-amidel="${esc(fr.id)}">Retirer cette amie</button></div></div>`:
+ `<div class="card"><h3 class="amih">Mes amies</h3>${F.length?`<div class="list">${F.map(x=>`<button class="item ami" data-ami="${esc(x.id)}"><span class="amiav">${esc((x.n||'?')[0].toUpperCase())}</span><span><h3>${esc(x.n)}</h3><p>${x.b.length} lecture${x.b.length>1?'s':''}${x.d?` · ${fd(x.d)}`:''}</p></span><span aria-hidden="true">›</span></button>`).join('')}</div>`:'<p class="empty">Quand une amie t\'envoie son lien, ouvre-le : ses lectures arrivent ici.</p>'}
+ <details class="amipaste"><summary>J'ai reçu un lien : le coller ici</summary><textarea id="amiin" rows="2" placeholder="Colle le lien de ton amie…" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea><button class="btn p" id="amiadd">Ajouter</button></details><p class="amimsg" id="amimsg" role="status"></p></div>
+ <div class="card"><h3 class="amih">Ce que je partage</h3><p class="amis">Seuls les livres marqués « visibles » partent dans ton lien. Tout le reste reste sur ton téléphone.</p>
+ <div class="shopts">${SHF.map(([k,l])=>`<button class="kp" data-shf="${k}" aria-pressed="${!!o[k]}"><i></i><span>${l}</span></button>`).join('')}</div>
+ <h4 class="amih2">Mes livres visibles <small>(${pub.length} sur ${mine.length})</small></h4>
+ ${mine.length?`<div class="acts" style="justify-content:flex-start;margin:0 0 8px"><button class="btn" data-puball="1">Tout rendre visible</button><button class="btn" data-puball="0">Tout rendre privé</button></div><div class="publist">${mine.map(b=>`<button class="pubrow" data-pub="${esc(b.id)}" aria-pressed="${!!b.pub}"><span>${esc(b.t)}<small>${esc(b.a||'')}</small></span><b>${b.pub?'👁️ Visible':'🔒 Privé'}</b></button>`).join('')}</div>`:'<p class="empty">Ajoute d\'abord des livres à ta bibliothèque.</p>'}
+ <button class="cta" id="amimk" ${pub.length?'':'disabled'}>Créer mon lien de partage</button>
+ ${amiLink?`<div class="amilink"><p>Ton lien est prêt (${pub.length} lecture${pub.length>1?'s':''}). Envoie-le par message à tes amies :</p><textarea id="amiout" rows="3" readonly>${esc(amiLink)}</textarea><div class="acts">${navigator.share?'<button class="btn p" id="amish">Envoyer…</button>':''}<button class="btn" id="amicp">Copier le lien</button></div><p class="amis" id="amicpm" role="status">Quand tu ajoutes des lectures, recrée un lien et renvoie-le : il remplacera l'ancien chez tes amies.</p></div>`:''}</div>`)};
 
 /* ---------- stats ---------- */
 R.stats=()=>{const dn=by('Terminé'),dy=dn.filter(b=>(b.d2||'').startsWith(year));const C=2*Math.PI*58;const pct=Math.min(1,dy.length/(S.goal||1));
@@ -1178,6 +1242,15 @@ document.addEventListener('click',e=>{const t=e.target;const g=k=>t.closest(`[${
  if(el=g('data-car')){const c=$('#car');c.scrollBy({left:c.clientWidth*(+el.dataset.car),behavior:'smooth'});return}
  if(el=g('data-fav')){const b=find(el.dataset.fav);b.fav=b.fav?0:1;save();return R[view]()}
  if(el=g('data-got')){const b=find(el.dataset.got);b.s='Pile à lire';save();return R.envies()}
+ if(el=g('data-pub')){const b=find(el.dataset.pub);if(b){b.pub=b.pub?0:1;amiLink='';save();const y=scrollY;R[view]();scrollTo(0,y)}return}
+ if(el=g('data-puball')){const v=+el.dataset.puball;S.books.forEach(b=>{if(b.s!=='Wishlist')b.pub=v});amiLink='';save();const y=scrollY;R.amies();scrollTo(0,y);return}
+ if(el=g('data-shf')){const o=shOpt();o[el.dataset.shf]=o[el.dataset.shf]?0:1;amiLink='';save();const y=scrollY;R.amies();scrollTo(0,y);return}
+ if(el=g('data-ami')){amiOpen=el.dataset.ami;R.amies();scrollTo(0,0);return}
+ if(el=g('data-amidel')){if(el.dataset.sure){S.friends=(S.friends||[]).filter(x=>x.id!==el.dataset.amidel);amiOpen='';save();R.amies()}else{el.dataset.sure='1';el.textContent='Confirmer : retirer'}return}
+ if(t.id==='amimk'){shareLink().then(l=>{amiLink=l;save();const y=scrollY;R.amies();scrollTo(0,y);$('#amiout')?.scrollIntoView({block:'center',behavior:'smooth'})});return}
+ if(t.id==='amicp'){const l=amiLink,m=$('#amicpm'),ok=()=>{if(m)m.textContent='Lien copié ✓ Colle-le dans un message.'};if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(l).then(ok,()=>{$('#amiout').select();if(m)m.textContent='Appuie longuement sur le lien pour le copier.'});else{$('#amiout').select();try{document.execCommand('copy');ok()}catch(e){}}return}
+ if(t.id==='amish'){navigator.share({title:'Mes lectures sur MyDreamyBook',text:`Les lectures de ${S.name||'ton amie'} ✨`,url:amiLink}).catch(()=>{});return}
+ if(t.id==='amiadd'){importShare($('#amiin').value);return}
  if(el=g('data-kp')){const b=find(cId);b.kp=b.kp||[];const v=el.dataset.kp;b.kp=b.kp.includes(v)?b.kp.filter(x=>x!==v):[...b.kp,v];save();const y=scrollY;R.carnet();scrollTo(0,y);return}
  if(el=g('data-delkp')){const v=el.dataset.delkp;S.kpx=(S.kpx||[]).filter(x=>x!==v);S.books.forEach(b=>{if(b.kp)b.kp=b.kp.filter(x=>x!==v)});save();const y=scrollY;R.carnet();scrollTo(0,y);return}
  if(t.id==='addkp'){const v=$('#newkp').value.trim();if(!v)return;const b=find(cId);S.kpx=S.kpx||[];if(!S.kpx.includes(v)&&!KP.some(k=>k[1].includes(v)))S.kpx.push(v);b.kp=b.kp||[];if(!b.kp.includes(v))b.kp.push(v);save();const y=scrollY;R.carnet();scrollTo(0,y);return}
@@ -1211,8 +1284,9 @@ let rt,lastW=innerWidth,lastH=innerHeight;addEventListener('resize',()=>{clearTi
 try{$('#herobg').style.backgroundImage=`url(${$('#splash img').src})`}catch(e){}
 (()=>{const sk=$('#sky');for(let i=0;i<60;i++){const s=document.createElement('i');s.style.left=Math.random()*100+'%';s.style.top=Math.random()*100+'%';s.style.animationDelay=Math.random()*3.5+'s';if(i%7===0){s.style.width=s.style.height='3px'}sk.appendChild(s)}})();
 try{if(sessionStorage.getItem('mdb-in'))$('#splash').classList.add('off')}catch(e){}
-const start=(location.hash||'').slice(1);go(R[start]?start:'home');
-addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(R[h]&&h!==view)go(h)});
+const start=(location.hash||'').slice(1);const amiHash=h=>{if(!/^ami=/.test(h))return false;try{$('#splash').classList.add('off')}catch(e){}go('amies');importShare(h,false);return true};
+if(!amiHash(start))go(R[start]?start:'home');
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(amiHash(h))return;if(R[h]&&h!==view)go(h)});
 }
 </script>
 </body>
