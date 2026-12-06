@@ -605,7 +605,13 @@ const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMon
 const col=b=>b.c||PAL[hash(b.t+b.a)%PAL.length];
 const coverUrl=b=>okUrl(b.img)?b.img:(b.isbn?`https://covers.openlibrary.org/b/isbn/${String(b.isbn).replace(/[^0-9Xx]/g,'')}-L.jpg?default=false`:'');
 const olUrl=b=>b.isbn?`https://covers.openlibrary.org/b/isbn/${String(b.isbn).replace(/[^0-9Xx]/g,'')}-L.jpg?default=false`:'';
-const coverInner=b=>{const u=coverUrl(b),fb=okUrl(b.img)?olUrl(b):'';return `<div class="gen"><b>${esc(b.t)}</b><svg viewBox="0 0 40 40"><path d="M26 4a16 16 0 100 32A13 13 0 0126 4z" fill="#f6dfa8"/></svg><i>${esc(b.a)}</i></div>${u?`<img alt="" loading="lazy" referrerpolicy="no-referrer" src="${esc(u)}" ${fb?`data-fb="${esc(fb)}"`:''} onerror="if(this.dataset.fb){this.src=this.dataset.fb;delete this.dataset.fb}else this.remove()">`:''}`};
+const isbn10=v=>{const d=String(v||'').replace(/[^0-9Xx]/g,'');if(d.length===10)return d.toUpperCase();if(d.length!==13||!d.startsWith('978'))return'';const c=d.slice(3,12);let t=0;for(let i=0;i<9;i++)t+=(10-i)*+c[i];const k=(11-t%11)%11;return c+(k===10?'X':k)};
+const covC={};const covKey=b=>b.id||b.isbn||b.t;
+/* couverture : lien choisi, puis Open Library, puis images Amazon (France, puis international) d'après l'ISBN */
+const covCands=b=>{const a=isbn10(b.isbn);return[okUrl(b.img)?b.img:'',olUrl(b),a?`https://images-eu.ssl-images-amazon.com/images/P/${a}.08.LZZZZZZZ.jpg`:'',a?`https://images-na.ssl-images-amazon.com/images/P/${a}.01.LZZZZZZZ.jpg`:''].filter(Boolean)};
+window.covNext=im=>{const l=(im.dataset.fb||'').split('|').filter(Boolean);if(l.length){im.dataset.fb=l.slice(1).join('|');im.src=l[0]}else{covC[im.dataset.k]='';im.remove()}};
+window.covOk=im=>{if(im.naturalWidth<20||im.naturalHeight<20)return window.covNext(im);covC[im.dataset.k]=im.currentSrc||im.src};
+const coverInner=b=>{const key=covKey(b),c=covC[key],l=c===''?[]:c?[c]:covCands(b),u=l[0];return `<div class="gen"><b>${esc(b.t)}</b><svg viewBox="0 0 40 40"><path d="M26 4a16 16 0 100 32A13 13 0 0126 4z" fill="#f6dfa8"/></svg><i>${esc(b.a)}</i></div>${u?`<img alt="" loading="lazy" referrerpolicy="no-referrer" src="${esc(u)}" data-k="${esc(key)}" data-fb="${esc(l.slice(1).filter(x=>!/^data:/.test(x)).join('|'))}" onload="covOk(this)" onerror="covNext(this)">`:''}`};
 const cov=(b,extra='')=>`<div class="cov" style="--c:${col(b)};${extra}">${coverInner(b)}</div>`;
 const stars=(n,ch='★')=>n?ch.repeat(n):'';
 const by=s=>S.books.filter(b=>b.s===s);
@@ -1065,7 +1071,7 @@ function form(b,st){const x=b||{s:st||'Pile à lire',f:'Papier'};const opt=(a,v)
    im.onerror=()=>{pv.innerHTML='';msg.textContent="Ce lien n'ouvre pas une image (c'est sûrement le lien d'une page). Appuie longuement sur l'image de la couverture, choisis « Copier » l'adresse de l'image… ou enregistre-la et utilise « Choisir une photo »."};im.src=u};
   F.img.addEventListener('input',()=>{F.imgf.value='';show()});$('#covclr').addEventListener('click',()=>{F.img.value='';F.imgf.value='';show()});
   $('#covfile').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),k=Math.min(1,420/Math.max(im.width,im.height));c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);F.imgf.value=c.toDataURL('image/jpeg',.8);F.img.value='';URL.revokeObjectURL(im.src);show()};im.onerror=()=>{msg.textContent="Je n'arrive pas à lire cette photo."};im.src=URL.createObjectURL(f)});show()}
- $('#bf').addEventListener('submit',e=>{e.preventDefault();const o={};for(const[k,v]of new FormData(e.target))o[k]=String(v).trim();if(!o.t)return;if(o.imgf)o.img=o.imgf;delete o.imgf;
+ $('#bf').addEventListener('submit',e=>{e.preventDefault();const o={};for(const[k,v]of new FormData(e.target))o[k]=String(v).trim();if(!o.t)return;if(o.imgf)o.img=o.imgf;delete o.imgf;if(b)delete covC[covKey(b)];
   ['r','sp','fav','fin'].forEach(k=>o[k]=+o[k]||0);if(!okUrl(o.img))o.img='';
   if(o.s==='Terminé'&&!o.d2)o.d2=today();if(o.s==='Commencé'&&!o.d1)o.d1=today();
   if(b)Object.assign(b,o);else{S.books.unshift({id:Date.now().toString(36),qts:[],emo:[],...o})}
