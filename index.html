@@ -615,9 +615,9 @@ body.inroom #room{position:fixed;inset:0;margin:0;border:0;height:auto!important
   <section class="view" id="v-amies"></section>
   <div class="foot">
     <div id="saved">Tes livres sont gardés dans ce navigateur.</div>
-    <details><summary style="cursor:pointer;padding:8px">Sauvegarder ou importer mes livres</summary>
+    <details><summary style="cursor:pointer;padding:8px">Sauvegarder ou restaurer ma bibliothèque</summary><p style="margin:4px 0 10px">La sauvegarde contient tes livres, tes notes, ta déco et tes photos. Télécharge-la de temps en temps : elle permet de tout retrouver sur un autre appareil ou après un souci.</p>
       <textarea id="io" placeholder="Colle ici une sauvegarde pour l'importer"></textarea>
-      <div class="acts" style="justify-content:center"><button class="btn" id="cp">Copier ma sauvegarde</button><button class="btn" id="imp">Importer</button><button class="btn" id="clr">Retirer les exemples</button></div>
+      <div class="acts" style="justify-content:center"><button class="btn p" id="dlb">⬇️ Télécharger ma sauvegarde</button><label class="btn" style="cursor:pointer">⬆️ Restaurer un fichier<input type="file" id="upb" accept=".json,application/json" hidden></label><button class="btn" id="cp">Copier ma sauvegarde</button><button class="btn" id="imp">Importer</button><button class="btn" id="clr">Retirer les exemples</button></div>
     </details>
     <p>Infos et couvertures : Google Books et Open Library.</p>
   </div>
@@ -674,7 +674,19 @@ const SAMPLE=[
 ].map((b,i)=>({id:'ex'+i,...b}));
 let S={name:'Sarah',goal:24,books:SAMPLE,sample:true};
 try{const l=localStorage.getItem('mydreamybook');if(l)S=JSON.parse(l);else{const o=localStorage.getItem('biblio-enchantee');if(o){const p=JSON.parse(o);S={name:'Sarah',goal:p.goal||24,books:p.books.map(b=>({...b,qts:b.qts||(b.qt?[b.qt]:[])}))}}}}catch(e){}
-const save=()=>{try{localStorage.setItem('mydreamybook',JSON.stringify(S));$('#saved').textContent='Enregistré dans ce navigateur ✨'}catch(e){$('#saved').textContent='Mémoire pleine ou indisponible : copie ta sauvegarde.';toast("⚠️ Impossible d'enregistrer : la mémoire de ce navigateur est pleine ou indisponible. Tes derniers changements seront perdus à la fermeture.")}};
+/* Deuxième coffre, bien plus grand que localStorage : IndexedDB. Tout y est recopié à chaque enregistrement et relu au démarrage. */
+const IDB={p:null,open(){return this.p||(this.p=new Promise((res,rej)=>{try{const r=indexedDB.open('mydreamybook',1);r.onupgradeneeded=()=>{r.result.createObjectStore('kv')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);r.onblocked=()=>rej(new Error('blocked'))}catch(e){rej(e)}}))},
+ get(k){return this.open().then(db=>new Promise((res,rej)=>{const q=db.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)}))},
+ set(k,v){return this.open().then(db=>new Promise((res,rej)=>{const t=db.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>res();t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)}))}};
+const slimJSON=()=>JSON.stringify(S,(k,v)=>typeof v==='string'&&v.length>2000&&/^data:/.test(v)?undefined:v);
+let saveN=0,saveWarned=false;
+const saveMsg=(ok,txt)=>{const el=$('#saved');if(el)el.textContent=txt;if(!ok&&!saveWarned){saveWarned=true;toast("⚠️ Impossible d'enregistrer dans ce navigateur. Es-tu en navigation privée ? Ouvre le site dans Safari en mode normal, sinon tes changements seront perdus à la fermeture.")}};
+const save=()=>{S.ts=Date.now();delete S._slim;const j=JSON.stringify(S),n=++saveN;let okL=false,slim=false;
+ try{localStorage.setItem('mydreamybook',j);okL=true}catch(e){try{S._slim=1;localStorage.setItem('mydreamybook',slimJSON());slim=true}catch(e2){}delete S._slim}
+ const nb=(S.books||[]).filter(b=>!String(b.id).startsWith('ex')).length,h=new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+ if(okL)saveMsg(true,`Enregistré dans ce navigateur à ${h} ✨ (${nb} livre${nb>1?'s':''})`);
+ IDB.set('state',j).then(()=>{if(n===saveN&&!okL)saveMsg(true,`Enregistré dans ce navigateur à ${h} ✨ (${nb} livre${nb>1?'s':''})`)},()=>{if(n!==saveN||okL)return;saveMsg(false,slim?'Mémoire presque pleine : tes photos ne sont pas enregistrées. Télécharge une sauvegarde.':'Enregistrement impossible ici : télécharge une sauvegarde.')})};
+const applyBackup=o=>{if(!o||!Array.isArray(o.books))throw 0;const keep=o.sh||o.furn||o.free||o.wp||o.signs;S=keep?{...o,name:o.name||S.name,goal:+o.goal||24,books:o.books.filter(b=>b&&b.t)}:{name:o.name||S.name,goal:+o.goal||24,books:o.books.filter(b=>b&&b.t)};delete S._slim};
 function toast2(m){let t=document.getElementById('toast2');if(!t){t=document.createElement('div');t.id='toast2';document.body.appendChild(t)}t.textContent=m;t.classList.toggle('on',!!m)}
 let toastT;function toast(m){let t=document.getElementById('toast');if(!t){t=document.createElement('div');t.id='toast';t.setAttribute('role','alert');document.body.appendChild(t)}t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),7000)}
 const STAT=['Terminé','Commencé','Pile à lire','Wishlist','Non terminé'];
@@ -1550,7 +1562,10 @@ document.addEventListener('click',e=>{const t=e.target;const g=k=>t.closest(`[${
  if(t.id==='hello'){const box=$('#hello');box.outerHTML=`<form class="hello" id="nameF"><input id="nameI" value="${esc(S.name)}" aria-label="Ton prénom" style="text-align:center;border:1px solid var(--line);background:rgba(0,0,0,.3);border-radius:12px;padding:6px 10px;font-size:20px;max-width:220px"> <button class="btn p">OK</button></form>`;$('#nameI').focus();return}
  if(t.id==='fill')return remplir(true);
  if(t.id==='cp'){const s=JSON.stringify(S);$('#io').value=s;navigator.clipboard?.writeText(s).then(()=>$('#saved').textContent='Sauvegarde copiée ✨',()=>$('#io').select());return}
- if(t.id==='imp'){try{const o=JSON.parse($('#io').value);if(!Array.isArray(o.books))throw 0;S={name:o.name||S.name,goal:+o.goal||24,books:o.books.filter(b=>b&&b.t)};save();R[view]();$('#saved').textContent='Import réussi ✨'}catch(err){$('#saved').textContent="Cette sauvegarde n'est pas lisible."}return}
+ if(t.id==='imp'){try{applyBackup(JSON.parse($('#io').value));try{artsInit()}catch(e2){}save();R[view]();$('#saved').textContent='Import réussi ✨'}catch(err){$('#saved').textContent="Cette sauvegarde n'est pas lisible."}return}
+ if(t.id==='dlb'){const blob=new Blob([JSON.stringify(S)],{type:'application/json'}),nm=`mydreamybook-${new Date().toISOString().slice(0,10)}.json`,f=typeof File==='function'?new File([blob],nm,{type:'application/json'}):null;
+  if(f&&navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:'Sauvegarde MyDreamyBook'}).catch(()=>{})}else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nm;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
+  $('#saved').textContent='Sauvegarde prête : enregistre le fichier dans « Fichiers ».';return}
  if(t.id==='clr'){S.books=S.books.filter(b=>!String(b.id).startsWith('ex'));S.sample=false;save();R[view]()}
 });
 document.addEventListener('submit',e=>{if(e.target.id==='signF'){e.preventDefault();S.signs=S.signs||{};const v=e.target.txt.value.trim();if(v)S.signs[e.target.dataset.i]=v;else delete S.signs[e.target.dataset.i];save();close();drawShelf();return}if(e.target.id==='nameF'){e.preventDefault();S.name=$('#nameI').value.trim()||S.name;save();R.home()}});
@@ -1560,6 +1575,7 @@ document.addEventListener('input',e=>{const t=e.target;
  if(t.id==='qlus'){qLus=t.value;R.lus();const q=$('#qlus');q.focus();q.setSelectionRange(q.value.length,q.value.length)}
 });
 document.addEventListener('change',e=>{const t=e.target;
+ if(t.id==='upb'&&t.files&&t.files[0]){const fr=new FileReader();fr.onload=()=>{try{applyBackup(JSON.parse(fr.result));try{artsInit()}catch(e2){}save();R[view]();$('#saved').textContent='Sauvegarde restaurée ✨'}catch(err){$('#saved').textContent="Ce fichier n'est pas une sauvegarde MyDreamyBook."}t.value=''};fr.readAsText(t.files[0]);return}
  if(t.dataset.page){const b=find(t.dataset.page);b.pc=Math.max(0,+t.value||0);save();const x=$('#car').scrollLeft;R.encours();$('#car').scrollLeft=x}
  if(t.id==='goal'){S.goal=Math.max(1,+t.value||1);save();R.defis()}
  if(t.id==='cbook'){cId=t.value;R.carnet()}
@@ -1573,6 +1589,11 @@ let rt,lastW=innerWidth,lastH=innerHeight;addEventListener('resize',()=>{clearTi
 try{$('#herobg').style.backgroundImage='var(--hp)'}catch(e){}
 (()=>{const sk=$('#sky');for(let i=0;i<60;i++){const s=document.createElement('i');s.style.left=Math.random()*100+'%';s.style.top=Math.random()*100+'%';s.style.animationDelay=Math.random()*3.5+'s';if(i%7===0){s.style.width=s.style.height='3px'}sk.appendChild(s)}})();
 try{if(sessionStorage.getItem('mdb-in'))$('#splash').classList.add('off')}catch(e){}
+/* Au démarrage : si le grand coffre a une version plus récente (ou plus complète) que localStorage, on la reprend. */
+IDB.get('state').then(j=>{let o=null;try{o=j?JSON.parse(j):null}catch(e){}const loc=localStorage.getItem('mydreamybook');
+ if(o&&Array.isArray(o.books)&&(!loc||S._slim||(o.ts||0)>(S.ts||0))){S=o;delete S._slim;try{artsInit()}catch(e){}try{setWP()}catch(e){}R[view]&&R[view]();const el=$('#saved');if(el)el.textContent='Tes livres ont été retrouvés dans ce navigateur ✨'}
+ else if(loc&&!S._slim&&(!o||(S.ts||0)>(o.ts||0)))IDB.set('state',JSON.stringify(S)).catch(()=>{})}).catch(()=>{});
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(e){}
 try{const ov=$('#ov');let was=false;new MutationObserver(()=>{const on=ov.classList.contains('on');if(on&&!was){ov.scrollTop=0;requestAnimationFrame(()=>{ov.scrollTop=0})}was=on}).observe(ov,{attributes:true,attributeFilter:['class']})}catch(e){}
 artsInit();
 const start=(location.hash||'').slice(1);const amiHash=h=>{if(!/^ami=/.test(h))return false;try{$('#splash').classList.add('off')}catch(e){}go('amies');importShare(h,false);return true};
