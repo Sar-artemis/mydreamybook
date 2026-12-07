@@ -1456,20 +1456,35 @@ async function scanOpen(){scanStop();const o=document.createElement('div');o.id=
 const GMAP=[['romantasy','Romantasy'],['dark romance','Dark Romance'],['fantasy','Fantasy'],['fantastique','Fantasy'],['science fiction','Science-fiction'],['science-fiction','Science-fiction'],['dystopi','Dystopique'],['romance','Romance'],['love stor','Romance'],['thriller','Thriller'],['suspense','Thriller'],['mystery','Mystère'],['detective','Crime'],['crime','Crime'],['policier','Crime'],['horror','Horreur'],['horreur','Horreur'],['biograph','Biographie'],['comic','BD / Manga'],['manga','BD / Manga'],['juvenile','Jeunesse'],['young adult','Jeunesse'],['jeunesse','Jeunesse'],['self-help','Développement personnel'],['adventure','Aventure'],['humor','Comédie'],['classic','Classique'],['drama','Drame']];
 const genreDe=t=>{t=(t||'').toLowerCase();for(const[k,g]of GMAP)if(t.includes(k))return g;return ''};
 let horsLigne=false;
-async function getJson(u){try{const r=await fetch(u);return r.ok?await r.json():null}catch(e){horsLigne=true;return null}}
-async function chercherISBN(isbn){
- const g=await getJson('https://www.googleapis.com/books/v1/volumes?q=isbn:'+isbn);
- if(g&&g.items&&g.items.length){const v=g.items[0].volumeInfo||{};let img=(v.imageLinks&&(v.imageLinks.thumbnail||v.imageLinks.smallThumbnail))||'';img=img.replace(/^http:/,'https:').replace('&edge=curl','');
-  return{t:v.title||'',a:(v.authors||[]).join(', '),p:v.pageCount||'',g:genreDe((v.categories||[]).join(' ')),sum:(v.description||'').replace(/<[^>]+>/g,'').slice(0,900),img}}
- const o=await getJson('https://openlibrary.org/api/books?bibkeys=ISBN:'+isbn+'&format=json&jscmd=data');const v=o&&o['ISBN:'+isbn];
+async function getJson(u){try{const r=await fetch(u);return r.ok?await r.json():null}catch(e){return null}}
+async function getText(u){try{const r=await fetch(u);return r.ok?await r.text():null}catch(e){return null}}
+const srcGoogle=async isbn=>{let g=await getJson('https://www.googleapis.com/books/v1/volumes?q=isbn:'+isbn+'&country=FR');if(!(g&&g.items&&g.items.length))g=await getJson('https://www.googleapis.com/books/v1/volumes?q='+isbn+'&country=FR');
+ const it=g&&g.items&&g.items.find(x=>((x.volumeInfo||{}).industryIdentifiers||[]).some(i=>String(i.identifier).replace(/[^0-9Xx]/g,'')===isbn))||(g&&g.items&&g.items.length===1&&g.items[0]);if(!it)return null;
+ const v=it.volumeInfo||{};let img=(v.imageLinks&&(v.imageLinks.thumbnail||v.imageLinks.smallThumbnail))||'';img=img.replace(/^http:/,'https:').replace('&edge=curl','');
+ return{t:v.title||'',a:(v.authors||[]).join(', '),p:v.pageCount||'',g:genreDe((v.categories||[]).join(' ')),sum:(v.description||'').replace(/<[^>]+>/g,'').slice(0,900),img}};
+const srcOL=async isbn=>{const o=await getJson('https://openlibrary.org/api/books?bibkeys=ISBN:'+isbn+'&format=json&jscmd=data');const v=o&&o['ISBN:'+isbn];
  if(v)return{t:v.title||'',a:(v.authors||[]).map(x=>x.name).join(', '),p:v.number_of_pages||'',g:genreDe((v.subjects||[]).map(x=>x.name).join(' ')),sum:'',img:v.cover?(v.cover.large||v.cover.medium||''):''};
- return null}
+ const s2=await getJson('https://openlibrary.org/search.json?isbn='+isbn+'&fields=title,author_name,number_of_pages_median,subject&limit=1');const d=s2&&s2.docs&&s2.docs[0];
+ return d?{t:d.title||'',a:(d.author_name||[]).join(', '),p:d.number_of_pages_median||'',g:genreDe((d.subject||[]).join(' ')),sum:'',img:''}:null};
+const bnfNom=n=>{n=String(n||'').replace(/\s*\(.*$/,'').replace(/\.\s*(Auteur|Traducteur|Illustrateur).*$/i,'').trim();const m=n.match(/^([^,]+),\s*(.+)$/);return m?m[2]+' '+m[1]:n};
+const srcBnF=async isbn=>{const x=await getText('https://catalogue.bnf.fr/api/SRU?version=1.2&operation=searchRetrieve&query='+encodeURIComponent('bib.fuzzyISBN adj "'+isbn+'"')+'&recordSchema=dublincore&maximumRecords=1');if(!x)return null;
+ let d;try{d=new DOMParser().parseFromString(x,'text/xml')}catch(e){return null}const all=n=>[...d.getElementsByTagNameNS('*',n)].map(e=>e.textContent.trim()).filter(Boolean);
+ const ti=all('title')[0];if(!ti)return null;const cr=all('creator').filter(c=>!/Traducteur|Illustrateur|Préfacier|Éditeur/i.test(c)).map(bnfNom),pg=(all('format').join(' ').match(/(\d{2,4})\s*p\b/)||[])[1]||'';
+ return{t:ti.split(' / ')[0].replace(/\s*:\s*roman\s*$/i,'').trim(),a:cr.slice(0,3).join(', ')||(ti.split(' / ')[1]||'').split(';')[0].trim(),p:pg,g:genreDe(all('subject').join(' ')+' '+all('description').join(' ')),sum:'',img:''}};
+const srcInv=async isbn=>{const u='https://inventaire.io/api/entities?action=by-uris&autocreate=true&uris=',r=await getJson(u+'isbn:'+isbn);const e=r&&r.entities&&Object.values(r.entities)[0];if(!e||!e.claims)return null;
+ const c=e.claims,one=k=>{const v=(c[k]||[])[0];return v&&typeof v==='object'?v.value:v},t=one('wdt:P1476')||'';if(!t)return null;let a='';
+ const w=one('wdt:P629');if(w){const rw=await getJson(u+encodeURIComponent(w));const we=rw&&rw.entities&&Object.values(rw.entities)[0];const au=((we&&we.claims&&we.claims['wdt:P50'])||[]).map(v=>v&&typeof v==='object'?v.value:v).slice(0,3);
+  if(au.length){const ra=await getJson(u+encodeURIComponent(au.join('|')));a=Object.values((ra&&ra.entities)||{}).map(x=>x.labels&&(x.labels.fr||x.labels.en||Object.values(x.labels)[0])).filter(Boolean).join(', ')}}
+ const im=e.image&&e.image.url?(/^https?:/.test(e.image.url)?e.image.url:'https://inventaire.io'+e.image.url):'';return{t,a,p:one('wdt:P1104')||'',g:'',sum:'',img:im}};
+async function chercherISBN(isbn){horsLigne=typeof navigator!=='undefined'&&navigator.onLine===false;if(horsLigne)return null;
+ const R=await Promise.allSettled([srcGoogle(isbn),srcOL(isbn),srcBnF(isbn),srcInv(isbn)]),L=R.map(r=>r.status==='fulfilled'?r.value:null).filter(Boolean);if(!L.length)return null;
+ const out={};for(const k of['t','a','p','g','sum','img'])out[k]=(L.find(x=>x[k])||{})[k]||'';return out.t?out:null}
 let lastIsbn='';
 async function remplir(force){const F=$('#bf');if(!F)return;const isbn=F.isbn.value.replace(/[^0-9Xx]/g,'');const msg=$('#fillmsg');
  if(isbn.length!==10&&isbn.length!==13){if(force)msg.textContent="L'ISBN doit faire 10 ou 13 chiffres.";return}
  if(!force&&isbn===lastIsbn)return;lastIsbn=isbn;msg.textContent='Je cherche le livre… 🔮';horsLigne=false;
  const info=await chercherISBN(isbn);if(!$('#bf'))return;
- if(!info){lastIsbn='';msg.textContent=horsLigne?"Pas d'accès à Internet ici : ouvre MyDreamyBook dans un navigateur (Safari, Chrome…), pas dans un aperçu.":"Cet ISBN n'est connu ni de Google Books ni d'Open Library. Remplis à la main, et colle un lien de couverture si tu en as un.";return}
+ if(!info){lastIsbn='';msg.textContent=horsLigne?"Pas d'accès à Internet ici : ouvre MyDreamyBook dans un navigateur (Safari, Chrome…), pas dans un aperçu.":`Je n'ai pas trouvé l'ISBN ${isbn} (Google Books, Open Library, BnF, Inventaire). Écris le titre et l'auteur : la couverture sera quand même cherchée avec l'ISBN.`;if(!horsLigne)try{F.img.dispatchEvent(new Event('input'))}catch(e){}return}
  let n=0;for(const k of['t','a','p','g','sum','img']){const el=F.elements[k];if(el&&!String(el.value).trim()&&info[k]&&(k!=='img'||(okUrl(info[k])&&!F.imgf.value))){el.value=info[k];n++;if(k==='img')el.dispatchEvent(new Event('input'))}}
  msg.textContent=n?`Trouvé : « ${info.t} » ✨ ${n} case(s) remplie(s).`:'Trouvé, mais tout était déjà rempli.'}
 
